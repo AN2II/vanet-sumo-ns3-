@@ -1,0 +1,23 @@
+  [skip] results/runs/density_N20_b10_tx20_rsu4_s1
+  [skip] results/runs/density_N20_b10_tx20_rsu4_s2
+  [skip] results/runs/density_N20_b10_tx20_rsu4_s3
+  [skip] results/runs/density_N40_b10_tx20_rsu4_s1
+  [skip] results/runs/density_N40_b10_tx20_rsu4_s2
+  [skip] results/runs/density_N40_b10_tx20_rsu4_s3
+  [skip] results/runs/density_N80_b10_tx20_rsu4_s1
+  [skip] results/runs/density_N80_b10_tx20_rsu4_s2
+environment: line 1:  1168 Killed                  ./vanet-sim --trace="$TRACES/mobility_$2.tcl" --nVehicles="$2" --simTime="$SIM_TIME" --beaconHz="$3" --txPower="$4" --nRsu="$5" --seed="$6" --out="$f.csv" --label="$1" > "$f.log" 2>&1
+  [done] density N=80 beacon=10Hz tx=20dBm rsu=4 seed=3
+environment: line 1:  1169 Killed                  ./vanet-sim --trace="$TRACES/mobility_$2.tcl" --nVehicles="$2" --simTime="$SIM_TIME" --beaconHz="$3" --txPower="$4" --nRsu="$5" --seed="$6" --out="$f.csv" --label="$1" > "$f.log" 2>&1
+  [done] density N=120 beacon=10Hz tx=20dBm rsu=4 seed=1
+  [done] density N=120 beacon=10Hz tx=20dBm rsu=4 seed=3
+  [done] density N=120 beacon=10Hz tx=20dBm rsu=4 seed=2
+  [done] beacon N=80 beacon=1Hz tx=20dBm rsu=4 seed=2
+  [done] beacon N=80 beacon=1Hz tx=20dBm rsu=4 seed=1
+  [done] beacon N=80 beacon=1Hz tx=20dBm rsu=4 seed=3
+  [done] beacon N=80 beacon=2Hz tx=20dBm rsu=4 seed=1
+  [done] beacon N=80 beacon=2Hz tx=20dBm rsu=4 seed=2
+  [done] beacon N=80 beacon=2Hz tx=20dBm rsu=4 seed=3
+  [done] beacon N=80 beacon=5Hz tx=20dBm rsu=4 seed=1
+  [done] beacon N=80 beacon=5Hz tx=20dBm rsu=4 seed=2
+xargs: bash: terminated by signal 9

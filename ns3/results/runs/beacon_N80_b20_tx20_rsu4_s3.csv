@@ -1,0 +1,2 @@
+label,nVehicles,beaconHz,txPower,nRsu,seed,camSent,camExpected,camRx,pdrV2v,delayV2v,v2iSent,v2iRx,pdrV2i,delayV2i,thrV2iKbps,i2vExpected,i2vRx,pdrI2v,delayI2v,phyTx,dropCollision,dropWeak,dropOther,offeredKbps
+beacon,80,20,20,4,3,111999,2058836,1199863,58.2787,8.68561,5600,5037,89.9464,28.112,287.829,5858,3373,57.5794,5.54185,133844,2936641,4445504,44828,4543.05

@@ -1,0 +1,13 @@
+=== density | N=120 beacon=10.00Hz tx=20.00dBm seed=3 ===
+V2V  CAM émises=83990 attendues(R<=250.00)=2167913 reçues=1396341 PDR=64.41% délai=2.61 ms
+V2I  envoyés=8400 reçus=7818 PDR=93.07% délai=14.67 ms débit=446.74 kbit/s
+I2V  attendus=8331 reçus=5447 PDR=65.38% délai=2.06 ms
+PHY  trames émises=113939 pertes collision=2967538 signal faible=6002985 autres=39044
+     drop[BUSY_DECODING_PREAMBLE]=478236
+     drop[L_SIG_FAILURE]=38151
+     drop[PREAMBLE_DETECTION_PACKET_SWITCH]=32515
+     drop[PREAMBLE_DETECT_FAILURE]=6002985
+     drop[RECEPTION_ABORTED_BY_TX]=84
+     drop[RXING]=2383874
+     drop[SIGNAL_DETECTION_ABORTED_BY_TX]=893
+     drop[TXING]=72829

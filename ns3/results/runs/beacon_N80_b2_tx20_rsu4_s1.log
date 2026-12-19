@@ -1,0 +1,13 @@
+=== beacon | N=80 beacon=2.00Hz tx=20.00dBm seed=1 ===
+V2V  CAM émises=11204 attendues(R<=250.00)=205968 reçues=164038 PDR=79.64% délai=1.03 ms
+V2I  envoyés=5600 reçus=5595 PDR=99.91% délai=7.98 ms débit=319.71 kbit/s
+I2V  attendus=5858 reçus=4655 PDR=79.46% délai=1.28 ms
+PHY  trames émises=28189 pertes collision=100679 signal faible=1122432 autres=1147
+     drop[BUSY_DECODING_PREAMBLE]=10602
+     drop[L_SIG_FAILURE]=1105
+     drop[PREAMBLE_DETECTION_PACKET_SWITCH]=382
+     drop[PREAMBLE_DETECT_FAILURE]=1122432
+     drop[RECEPTION_ABORTED_BY_TX]=18
+     drop[RXING]=86541
+     drop[SIGNAL_DETECTION_ABORTED_BY_TX]=42
+     drop[TXING]=3136

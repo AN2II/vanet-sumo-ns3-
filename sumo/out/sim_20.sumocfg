@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+  <input>
+    <net-file value="manhattan.net.xml"/>
+    <route-files value="trips_20.rou.xml"/>
+  </input>
+  <time>
+    <begin value="0"/>
+    <end value="100"/>
+    <step-length value="0.1"/>
+  </time>
+  <output>
+    <fcd-output value="fcd_20.xml"/>
+    <fcd-output.geo value="false"/>
+    <device.fcd.period value="1"/>
+  </output>
+  <processing>
+    <ignore-route-errors value="true"/>
+  </processing>
+  <report>
+    <no-step-log value="true"/>
+    <verbose value="false"/>
+  </report>
+</configuration>

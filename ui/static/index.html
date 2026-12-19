@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VANET — poste de simulation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="/static/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#E6EAE4; --panel:#FFFFFF; --ink:#16202A; --ink2:#5B6672; --line:#CFD5CF; --road:#B9C1BA;
+  --v2v:#1F5FBF; --v2i:#C8841A; --i2v:#2E8B57; --danger:#B23A3A; --focus:#1F5FBF;
+  --radius:6px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "IBM Plex Sans",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+header{display:flex;align-items:baseline;gap:28px;padding:14px 24px;border-bottom:1px solid var(--line);background:var(--panel)}
+header h1{margin:0;font-size:17px;font-weight:600;letter-spacing:-.01em}
+header h1 small{font-weight:400;color:var(--ink2);margin-left:10px;font-size:13px}
+nav{display:flex;gap:4px;margin-left:auto}
+nav button{border:0;background:none;padding:6px 12px;border-radius:var(--radius);color:var(--ink2);cursor:pointer}
+nav button[aria-selected="true"]{background:var(--bg);color:var(--ink);font-weight:500}
+main{padding:20px 24px;max-width:1400px;margin:0 auto}
+.view{display:none}.view.active{display:block}
+.sim{display:grid;grid-template-columns:290px 1fr;gap:20px;align-items:start}
+@media (max-width:900px){.sim{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius)}
+form.params{padding:16px 18px}
+form.params h2{font-size:13px;font-weight:600;color:var(--ink2);margin:0 0 12px}
+.field{display:grid;grid-template-columns:1fr 92px;align-items:center;gap:10px;margin-bottom:10px}
+.field label{color:var(--ink)}
+.field label span{display:block;color:var(--ink2);font-size:12px}
+.field input,.field select{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:4px;background:#fff}
+.field input[type=checkbox]{width:auto;justify-self:start}
+.actions{display:flex;gap:8px;margin-top:16px}
+.btn{padding:9px 14px;border-radius:var(--radius);border:1px solid var(--line);background:#fff;cursor:pointer}
+.btn.primary{background:var(--ink);color:#fff;border-color:var(--ink);flex:1;font-weight:500}
+.btn.primary:disabled{background:var(--ink2);border-color:var(--ink2);cursor:default}
+.btn.danger{color:var(--danger)}
+.hint{color:var(--ink2);font-size:12px;margin-top:12px}
+.hint.error{color:var(--danger)}
+/* --- carte --- */
+.map{position:relative;padding:14px}
+.map canvas{display:block;width:100%;max-width:640px;aspect-ratio:1/1;margin:0 auto;background:#F3F5F2;border:1px solid var(--line);border-radius:4px}
+.legend{display:flex;flex-wrap:wrap;gap:16px;margin-top:10px;color:var(--ink2);font-size:12px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.status{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:0 14px 14px}
+.bar{height:6px;background:var(--bg);border-radius:3px;overflow:hidden}
+.bar b{display:block;height:100%;width:0;background:var(--v2v);transition:width .4s linear}
+.bar b.measure{background:var(--i2v)}
+.status .t{color:var(--ink2);font-size:12px;white-space:nowrap}
+.status .state{font-weight:500}
+/* --- résultats --- */
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:20px}
+@media (max-width:700px){.metrics{grid-template-columns:1fr}}
+.metric{padding:14px 16px;border-top:3px solid var(--line)}
+.metric.v2v{border-top-color:var(--v2v)}.metric.v2i{border-top-color:var(--v2i)}.metric.i2v{border-top-color:var(--i2v)}
+.metric h3{margin:0;font-size:13px;font-weight:600}
+.metric h3 span{color:var(--ink2);font-weight:400;margin-left:6px}
+.metric .big{font-size:34px;font-weight:500;letter-spacing:-.02em;line-height:1.1;margin:8px 0 2px}
+.metric .big small{font-size:14px;color:var(--ink2);font-weight:400;margin-left:3px}
+.metric dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:10px 0 0;font-size:13px}
+.metric dt{color:var(--ink2)}.metric dd{margin:0;text-align:right}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+@media (max-width:900px){.charts{grid-template-columns:1fr}}
+.chart{padding:14px 16px}
+.chart h3{margin:0 0 8px;font-size:13px;font-weight:600}
+.chart h3 span{color:var(--ink2);font-weight:400}
+.chart .cv{position:relative;height:230px}
+details.log{margin-top:14px}
+details.log summary{cursor:pointer;color:var(--ink2);padding:8px 14px}
+details.log pre{margin:0;padding:12px 16px;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;max-height:260px;overflow:auto;border-top:1px solid var(--line)}
+.empty{padding:40px;text-align:center;color:var(--ink2)}
+/* --- historique --- */
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:right;padding:8px 10px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:500;color:var(--ink2)}
+tr.sel td{background:#EEF3FB}
+tbody tr{cursor:pointer}
+/* --- campagne --- */
+.camp{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:900px){.camp{grid-template-columns:1fr}}
+.camp .chart .cv{height:260px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;margin-bottom:14px}
+.seg button{border:0;background:#fff;padding:6px 12px;cursor:pointer;color:var(--ink2)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+@media (prefers-reduced-motion:reduce){.bar b{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>VANET <small>SUMO + NS-3 · 802.11p</small></h1>
+  <nav role="tablist">
+    <button role="tab" aria-selected="true" data-view="sim">Simulation</button>
+    <button role="tab" aria-selected="false" data-view="hist">Historique</button>
+    <button role="tab" aria-selected="false" data-view="camp">Campagne</button>
+  </nav>
+</header>
+
+<main>
+<!-- ================= SIMULATION ================= -->
+<section id="view-sim" class="view active">
+<div class="sim">
+  <form class="params panel" id="form" autocomplete="off">
+    <h2>Paramètres</h2>
+    <div class="field"><label for="nVehicles">Véhicules<span>trace SUMO</span></label><select id="nVehicles" name="nVehicles"></select></div>
+    <div class="field"><label for="simTime">Durée<span>secondes</span></label><input id="simTime" name="simTime" type="number" min="35" max="300" step="5" value="60"></div>
+    <div class="field"><label for="beaconHz">Fréquence CAM<span>Hz</span></label><input id="beaconHz" name="beaconHz" type="number" min="0.5" max="50" step="0.5" value="10"></div>
+    <div class="field"><label for="txPower">Puissance<span>dBm</span></label><input id="txPower" name="txPower" type="number" min="0" max="33" step="1" value="20"></div>
+    <div class="field"><label for="nRsu">RSU<span>unités de bord de route</span></label><select id="nRsu" name="nRsu"><option value="1">1 au centre</option><option value="4" selected>4 aux carrefours</option></select></div>
+    <div class="field"><label for="range">Rayon R<span>m, pour le PDR</span></label><input id="range" name="range" type="number" min="50" max="800" step="10" value="250"></div>
+    <div class="field"><label for="camPayload">Taille CAM<span>octets</span></label><input id="camPayload" name="camPayload" type="number" min="50" max="1500" step="10" value="200"></div>
+    <div class="field"><label for="statsStart">Début des mesures<span>s</span></label><input id="statsStart" name="statsStart" type="number" min="0" max="290" step="5" value="30"></div>
+    <div class="field"><label for="seed">Graine</label><input id="seed" name="seed" type="number" min="1" max="999" value="1"></div>
+    <div class="field"><label for="nakagami">Évanouissement Nakagami</label><input id="nakagami" name="nakagami" type="checkbox" checked></div>
+    <div class="actions">
+      <button type="submit" class="btn primary" id="runBtn">Lancer la simulation</button>
+      <button type="button" class="btn danger" id="stopBtn" hidden>Arrêter</button>
+    </div>
+    <p class="hint" id="hint">Une simulation de 60 s avec 40 véhicules prend environ une minute.</p>
+  </form>
+
+  <div>
+    <div class="panel map">
+      <canvas id="map" width="800" height="800" aria-label="Carte de la grille Manhattan avec les véhicules"></canvas>
+      <div class="legend">
+        <span><i style="background:var(--v2v)"></i>Véhicule</span>
+        <span><i style="background:var(--v2i)"></i>RSU</span>
+        <span><i style="border:1.5px solid var(--v2v);background:none"></i>Rayon R du véhicule suivi</span>
+        <span id="legend-t"></span>
+      </div>
+    </div>
+    <div class="panel status" style="border-top:0;border-radius:0 0 6px 6px;margin-top:-1px;padding-top:12px">
+      <div class="bar"><b id="bar"></b></div>
+      <div class="t"><span class="state" id="state">Prêt</span> <span id="tinfo"></span></div>
+    </div>
+
+    <div id="results" hidden>
+      <div class="metrics">
+        <div class="panel metric v2v"><h3>V2V <span>balises CAM, broadcast</span></h3><div class="big" id="m-pdrV2v">–<small>% PDR</small></div>
+          <dl><dt>Délai moyen</dt><dd id="m-delayV2v"></dd><dt>CAM émises</dt><dd id="m-camSent"></dd><dt>Reçues dans R</dt><dd id="m-camRx"></dd></dl></div>
+        <div class="panel metric v2i"><h3>V2I <span>rapports unicast vers RSU</span></h3><div class="big" id="m-pdrV2i">–<small>% PDR</small></div>
+          <dl><dt>Délai moyen</dt><dd id="m-delayV2i"></dd><dt>Débit reçu</dt><dd id="m-thr"></dd><dt>Rapports reçus</dt><dd id="m-v2iRx"></dd></dl></div>
+        <div class="panel metric i2v"><h3>I2V <span>alertes des RSU, broadcast</span></h3><div class="big" id="m-pdrI2v">–<small>% PDR</small></div>
+          <dl><dt>Délai moyen</dt><dd id="m-delayI2v"></dd><dt>Charge offerte</dt><dd id="m-offered"></dd><dt>Pertes PHY (collisions)</dt><dd id="m-coll"></dd></dl></div>
+      </div>
+      <div class="charts">
+        <div class="panel chart"><h3>PDR pendant la simulation <span>cumulé depuis le début des mesures</span></h3><canvas id="c-live"></canvas></div>
+        <div class="panel chart"><h3>PDR V2V par distance <span>tranches de 50 m</span></h3><canvas id="c-dist"></canvas></div>
+      </div>
+    </div>
+    <details class="log panel"><summary>Sortie de vanet-sim</summary><pre id="log"></pre></details>
+  </div>
+</div>
+</section>
+
+<!-- ================= HISTORIQUE ================= -->
+<section id="view-hist" class="view">
+  <div class="panel">
+    <table id="hist"><thead><tr><th>Run</th><th>Véhicules</th><th>CAM (Hz)</th><th>dBm</th><th>RSU</th><th>Durée</th><th>PDR V2V</th><th>Délai V2V</th><th>PDR V2I</th><th>PDR I2V</th><th>Temps calcul</th></tr></thead><tbody></tbody></table>
+    <div class="empty" id="hist-empty">Aucune simulation enregistrée. Lancez-en une depuis l'onglet Simulation.</div>
+  </div>
+  <div class="panel chart" style="margin-top:14px"><h3>Comparaison des runs sélectionnés <span>cliquez sur des lignes</span></h3><canvas id="c-hist"></canvas></div>
+</section>
+
+<!-- ================= CAMPAGNE ================= -->
+<section id="view-camp" class="view">
+  <div class="seg" role="group" aria-label="Métrique">
+    <button aria-pressed="true" data-metric="pdr">PDR</button>
+    <button aria-pressed="false" data-metric="delay">Délai</button>
+    <button aria-pressed="false" data-metric="phy">Pertes PHY</button>
+  </div>
+  <div class="camp">
+    <div class="panel chart"><h3>A — Densité <span>CAM 10 Hz, 20 dBm, 4 RSU</span></h3><canvas id="c-density"></canvas></div>
+    <div class="panel chart"><h3>B — Fréquence des balises <span>N = 80, 20 dBm, 4 RSU</span></h3><canvas id="c-beacon"></canvas></div>
+    <div class="panel chart"><h3>C — Puissance d'émission <span>N = 80, 10 Hz, 4 RSU</span></h3><canvas id="c-txpower"></canvas></div>
+    <div class="panel chart"><h3>D — Nombre de RSU <span>N = 80, 10 Hz, 20 dBm</span></h3><canvas id="c-rsu"></canvas></div>
+    <div class="panel chart" style="grid-column:1/-1"><h3>PDR V2V par distance, selon la densité <span>série A</span></h3><canvas id="c-cdist"></canvas></div>
+  </div>
+  <p class="hint" id="camp-note"></p>
+</section>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const C = {v2v: css('--v2v'), v2i: css('--v2i'), i2v: css('--i2v'), ink2: css('--ink2'), line: css('--line')};
+Chart.defaults.font.family = '"IBM Plex Sans", system-ui, sans-serif';
+Chart.defaults.color = C.ink2;
+Chart.defaults.borderColor = C.line;
+Chart.defaults.plugins.legend.labels.boxWidth = 10;
+Chart.defaults.elements.line.borderWidth = 2;
+Chart.defaults.elements.point.radius = 3;
+Chart.defaults.maintainAspectRatio = false;
+document.querySelectorAll('.chart canvas').forEach(c => { const d = document.createElement('div'); d.className = 'cv'; c.replaceWith(d); d.appendChild(c); });
+const fmt = (v, d = 1) => v == null || isNaN(v) ? '–' : Number(v).toLocaleString('fr-FR', {maximumFractionDigits: d, minimumFractionDigits: d});
+const fmtInt = v => v == null ? '–' : Math.round(v).toLocaleString('fr-FR');
+
+/* ---------- onglets ---------- */
+document.querySelectorAll('nav [role=tab]').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('nav [role=tab]').forEach(x => x.setAttribute('aria-selected', x === b));
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + b.dataset.view));
+  if (b.dataset.view === 'hist') loadHistory();
+  if (b.dataset.view === 'camp') loadCampaign();
+}));
+
+/* ---------- carte ---------- */
+const map = $('#map'), ctx = map.getContext('2d');
+let trace = null, rsuPos = [], mapT = 0, tracked = 0, animTimer = null;
+function rsus(n) { const q = 200; return n === 1 ? [[400, 400]] : [[q, q], [3 * q, q], [q, 3 * q], [3 * q, 3 * q]]; }
+function drawMap(t, range) {
+  const W = map.width, pad = 40, s = (W - 2 * pad) / 800;
+  const X = x => pad + x * s, Y = y => W - pad - y * s;
+  ctx.clearRect(0, 0, W, W);
+  // routes
+  ctx.lineWidth = 7; ctx.strokeStyle = css('--road'); ctx.lineCap = 'round';
+  for (let i = 0; i <= 4; i++) {
+    const p = i * 200;
+    ctx.beginPath(); ctx.moveTo(X(0), Y(p)); ctx.lineTo(X(800), Y(p)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(X(p), Y(0)); ctx.lineTo(X(p), Y(800)); ctx.stroke();
+  }
+  ctx.lineWidth = 1; ctx.strokeStyle = '#fff'; ctx.setLineDash([6, 8]);
+  for (let i = 0; i <= 4; i++) { const p = i * 200;
+    ctx.beginPath(); ctx.moveTo(X(0), Y(p)); ctx.lineTo(X(800), Y(p)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(X(p), Y(0)); ctx.lineTo(X(p), Y(800)); ctx.stroke(); }
+  ctx.setLineDash([]);
+  // échelle
+  ctx.fillStyle = C.ink2; ctx.font = '12px "IBM Plex Sans", system-ui, sans-serif';
+  ctx.fillRect(X(0), W - 16, 200 * s, 2); ctx.fillText('200 m', X(0) + 200 * s + 6, W - 11);
+  // RSU
+  rsuPos.forEach(([x, y], i) => {
+    ctx.fillStyle = C.v2i; ctx.beginPath(); ctx.moveTo(X(x), Y(y) - 9); ctx.lineTo(X(x) + 8, Y(y) + 5); ctx.lineTo(X(x) - 8, Y(y) + 5); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = C.ink2; ctx.fillText('RSU ' + i, X(x) + 11, Y(y) + 4);
+  });
+  if (!trace) return;
+  const fr = trace.frames[Math.min(Math.floor(t), trace.frames.length - 1)];
+  const nxt = trace.frames[Math.min(Math.floor(t) + 1, trace.frames.length - 1)];
+  const a = t - Math.floor(t);
+  const pos = fr.map((p, i) => (p && nxt[i]) ? [p[0] + (nxt[i][0] - p[0]) * a, p[1] + (nxt[i][1] - p[1]) * a] : p);
+  // rayon du véhicule suivi
+  const tp = pos[tracked];
+  if (tp) { ctx.strokeStyle = C.v2v; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.arc(X(tp[0]), Y(tp[1]), range * s, 0, 2 * Math.PI); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(31,95,191,.07)'; ctx.fill(); }
+  pos.forEach((p, i) => { if (!p) return;
+    const inR = tp && Math.hypot(p[0] - tp[0], p[1] - tp[1]) <= range;
+    ctx.fillStyle = i === tracked ? C.ink : (inR ? C.v2v : 'rgba(31,95,191,.45)');
+    ctx.beginPath(); ctx.arc(X(p[0]), Y(p[1]), i === tracked ? 5.5 : 4, 0, 2 * Math.PI); ctx.fill(); });
+  const present = pos.filter(Boolean).length;
+  const nb = tp ? pos.filter((p, i) => p && i !== tracked && Math.hypot(p[0] - tp[0], p[1] - tp[1]) <= range).length : 0;
+  $('#legend-t').textContent = `t = ${t.toFixed(0)} s · ${present} véhicules sur la carte · véhicule ${tracked} : ${nb} voisins dans R`;
+}
+map.addEventListener('click', e => {
+  if (!trace) return;
+  const r = map.getBoundingClientRect(), k = map.width / r.width;
+  const mx = (e.clientX - r.left) * k, my = (e.clientY - r.top) * k, pad = 40, s = (map.width - 2 * pad) / 800;
+  const fr = trace.frames[Math.min(Math.floor(mapT), trace.frames.length - 1)];
+  let best = -1, bd = 25;
+  fr.forEach((p, i) => { if (!p) return; const d = Math.hypot(pad + p[0] * s - mx, map.width - pad - p[1] * s - my); if (d < bd) { bd = d; best = i; } });
+  if (best >= 0) { tracked = best; drawMap(mapT, +$('#range').value); }
+});
+async function loadTrace(n) {
+  const r = await fetch('/api/trace/' + n); if (!r.ok) { trace = null; return; }
+  trace = await r.json(); mapT = 0; tracked = 0; drawMap(0, +$('#range').value);
+}
+function animateTo(target, dur) { // interpolation fluide vers le temps cible
+  const from = mapT, t0 = performance.now();
+  cancelAnimationFrame(animTimer);
+  const step = now => { const a = Math.min(1, (now - t0) / dur); mapT = from + (target - from) * a; drawMap(mapT, +$('#range').value); if (a < 1) animTimer = requestAnimationFrame(step); };
+  animTimer = requestAnimationFrame(step);
+}
+
+/* ---------- config ---------- */
+let cfg = null;
+(async () => {
+  cfg = await (await fetch('/api/config')).json();
+  const sel = $('#nVehicles');
+  cfg.traces.forEach(n => sel.insertAdjacentHTML('beforeend', `<option value="${n}" ${n === cfg.defaults.nVehicles ? 'selected' : ''}>${n}</option>`));
+  if (!cfg.traces.length) { $('#hint').textContent = 'Aucune trace SUMO trouvée : lancez sumo/generate_scenario.sh puis rechargez.'; $('#hint').className = 'hint error'; $('#runBtn').disabled = true; }
+  if (!cfg.binary) $('#hint').textContent += ' vanet-sim sera compilé au premier lancement (une minute).';
+  rsuPos = rsus(+$('#nRsu').value);
+  if (cfg.traces.length) loadTrace(+sel.value);
+})();
+$('#nVehicles').addEventListener('change', e => loadTrace(+e.target.value));
+$('#nRsu').addEventListener('change', e => { rsuPos = rsus(+e.target.value); drawMap(mapT, +$('#range').value); });
+$('#range').addEventListener('input', () => drawMap(mapT, +$('#range').value));
+
+/* ---------- run ---------- */
+let current = null, poll = null, liveChart = null, distChart = null, liveData = [];
+$('#form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const fd = new FormData(e.target), p = Object.fromEntries(fd.entries()); p.nakagami = fd.get('nakagami') === 'on';
+  const r = await fetch('/api/run', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(p)});
+  const j = await r.json();
+  if (!r.ok) { $('#hint').textContent = j.error; $('#hint').className = 'hint error'; return; }
+  $('#hint').className = 'hint'; $('#hint').textContent = '';
+  current = j.id; liveData = []; $('#results').hidden = true; $('#log').textContent = '';
+  $('#runBtn').disabled = true; $('#stopBtn').hidden = false; $('#state').textContent = 'Simulation en cours'; $('#bar').className = '';
+  rsuPos = rsus(+p.nRsu); mapT = 0; drawMap(0, +p.range);
+  clearInterval(poll); poll = setInterval(pollRun, 700); pollRun();
+});
+$('#stopBtn').addEventListener('click', () => current && fetch(`/api/run/${current}/stop`, {method: 'POST'}));
+async function pollRun() {
+  const j = await (await fetch('/api/run/' + current)).json();
+  const T = j.params.simTime, t = j.progress || 0;
+  $('#bar').style.width = (100 * t / T) + '%'; $('#bar').className = t >= j.params.statsStart ? 'measure' : '';
+  $('#tinfo').textContent = `· t = ${t.toFixed(0)} / ${T} s` + (t >= j.params.statsStart ? ' · mesures actives' : ' · insertion des véhicules');
+  $('#log').textContent = j.log || '';
+  if (t > mapT) animateTo(t, 650);
+  liveData = (j.series || []).filter(d => d.t > j.params.statsStart);
+  if (j.status === 'running') return;
+  clearInterval(poll); $('#runBtn').disabled = false; $('#stopBtn').hidden = true;
+  if (j.status === 'done') { $('#state').textContent = `Terminée en ${j.elapsed} s`; $('#bar').style.width = '100%'; showResult(j); }
+  else { $('#state').textContent = j.status === 'stopped' ? 'Arrêtée' : 'Erreur — voir la sortie ci-dessous'; $('#log').parentElement.open = true; }
+}
+function showResult(j) {
+  const r = j.result; $('#results').hidden = false;
+  $('#m-pdrV2v').innerHTML = fmt(r.pdrV2v) + '<small>% PDR</small>'; $('#m-delayV2v').textContent = fmt(r.delayV2v, 2) + ' ms';
+  $('#m-camSent').textContent = fmtInt(r.camSent); $('#m-camRx').textContent = fmtInt(r.camRx) + ' / ' + fmtInt(r.camExpected);
+  $('#m-pdrV2i').innerHTML = fmt(r.pdrV2i) + '<small>% PDR</small>'; $('#m-delayV2i').textContent = fmt(r.delayV2i, 2) + ' ms';
+  $('#m-thr').textContent = fmt(r.thrV2iKbps, 0) + ' kbit/s'; $('#m-v2iRx').textContent = fmtInt(r.v2iRx) + ' / ' + fmtInt(r.v2iSent);
+  $('#m-pdrI2v').innerHTML = fmt(r.pdrI2v) + '<small>% PDR</small>'; $('#m-delayI2v').textContent = fmt(r.delayI2v, 2) + ' ms';
+  $('#m-offered').textContent = fmt(r.offeredKbps, 0) + ' kbit/s'; $('#m-coll').textContent = fmtInt(r.dropCollision);
+  liveChart && liveChart.destroy();
+  liveChart = new Chart($('#c-live'), {type: 'line', data: {labels: liveData.map(d => d.t), datasets: [
+    {label: 'V2V', data: liveData.map(d => d.v2v), borderColor: C.v2v, pointRadius: 0},
+    {label: 'V2I', data: liveData.map(d => d.v2i), borderColor: C.v2i, pointRadius: 0}]},
+    options: {scales: {y: {min: 0, max: 100, title: {display: true, text: 'PDR (%)'}}, x: {title: {display: true, text: 'temps simulé (s)'}}}, animation: false}});
+  distChart && distChart.destroy();
+  const d = (j.distance || []).filter(x => x.distMin < 500);
+  distChart = new Chart($('#c-dist'), {type: 'bar', data: {labels: d.map(x => `${x.distMin}–${x.distMax}`), datasets: [
+    {label: 'PDR V2V', data: d.map(x => x.pdr), backgroundColor: d.map(x => x.distMin < j.params.range ? C.v2v : 'rgba(31,95,191,.35)'), borderRadius: 3}]},
+    options: {scales: {y: {min: 0, max: 100, title: {display: true, text: 'PDR (%)'}}, x: {title: {display: true, text: 'distance émetteur–récepteur (m)'}}}, plugins: {legend: {display: false}}}});
+}
+
+/* ---------- historique ---------- */
+let histRuns = [], histSel = new Set(), histChart = null;
+async function loadHistory() {
+  histRuns = await (await fetch('/api/runs')).json();
+  const tb = $('#hist tbody'); tb.innerHTML = '';
+  $('#hist-empty').hidden = histRuns.length > 0; $('#hist').hidden = !histRuns.length;
+  histRuns.forEach(r => { const p = r.params, x = r.result || {};
+    tb.insertAdjacentHTML('beforeend', `<tr data-id="${r.id}" class="${histSel.has(r.id) ? 'sel' : ''}"><td>${r.id}</td><td>${p.nVehicles}</td><td>${p.beaconHz}</td><td>${p.txPower}</td><td>${p.nRsu}</td><td>${p.simTime} s</td><td>${fmt(x.pdrV2v)} %</td><td>${fmt(x.delayV2v, 2)} ms</td><td>${fmt(x.pdrV2i)} %</td><td>${fmt(x.pdrI2v)} %</td><td>${r.elapsed ?? '–'} s</td></tr>`); });
+  tb.querySelectorAll('tr').forEach(tr => tr.addEventListener('click', () => { const id = tr.dataset.id; histSel.has(id) ? histSel.delete(id) : histSel.add(id); tr.classList.toggle('sel'); drawHist(); }));
+  drawHist();
+}
+function drawHist() {
+  const sel = histRuns.filter(r => histSel.has(r.id));
+  histChart && histChart.destroy();
+  histChart = new Chart($('#c-hist'), {type: 'bar', data: {labels: sel.map(r => `${r.params.nVehicles} véh · ${r.params.beaconHz} Hz · ${r.params.txPower} dBm · ${r.params.nRsu} RSU`), datasets: [
+    {label: 'PDR V2V', data: sel.map(r => r.result?.pdrV2v), backgroundColor: C.v2v, borderRadius: 3},
+    {label: 'PDR V2I', data: sel.map(r => r.result?.pdrV2i), backgroundColor: C.v2i, borderRadius: 3},
+    {label: 'PDR I2V', data: sel.map(r => r.result?.pdrI2v), backgroundColor: C.i2v, borderRadius: 3}]},
+    options: {scales: {y: {min: 0, max: 100, title: {display: true, text: 'PDR (%)'}}}}});
+}
+
+/* ---------- campagne ---------- */
+let camp = null, campCharts = {}, campMetric = 'pdr';
+document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', x === b)); campMetric = b.dataset.metric; drawCampaign(); }));
+async function loadCampaign() { if (!camp) { camp = await (await fetch('/api/campaign')).json(); $('#camp-note').textContent = camp.note || ''; } drawCampaign(); }
+const XLAB = {nVehicles: 'nombre de véhicules', beaconHz: 'fréquence des CAM (Hz)', txPower: 'puissance (dBm)', nRsu: 'nombre de RSU'};
+function drawCampaign() {
+  const defs = {
+    pdr: {y: 'PDR (%)', max: 100, ds: [['pdrV2v', 'V2V', C.v2v], ['pdrV2i', 'V2I', C.v2i], ['pdrI2v', 'I2V', C.i2v]]},
+    delay: {y: 'délai moyen (ms)', ds: [['delayV2v', 'V2V', C.v2v], ['delayV2i', 'V2I', C.v2i], ['delayI2v', 'I2V', C.i2v]]},
+    phy: {y: 'trames', ds: [['phyTx', 'émises', C.ink2], ['dropCollision', 'perdues par collision', C.v2v], ['dropWeak', 'perdues signal faible', 'rgba(31,95,191,.35)']]},
+  }[campMetric];
+  for (const [label, el] of [['density', 'c-density'], ['beacon', 'c-beacon'], ['txpower', 'c-txpower'], ['rsu', 'c-rsu']]) {
+    const s = camp.series[label]; campCharts[el] && campCharts[el].destroy(); if (!s) continue;
+    campCharts[el] = new Chart($('#' + el), {type: campMetric === 'phy' || label === 'rsu' ? 'bar' : 'line',
+      data: {labels: s.points.map(p => p.x), datasets: defs.ds.map(([k, name, col]) => ({label: name, data: s.points.map(p => p.mean[k]), borderColor: col, backgroundColor: col, borderRadius: 3}))},
+      options: {scales: {y: {min: 0, max: defs.max, title: {display: true, text: defs.y}}, x: {title: {display: true, text: XLAB[s.x]}}},
+        plugins: {tooltip: {callbacks: {afterLabel: c => { const p = s.points[c.dataIndex], k = defs.ds[c.datasetIndex][0]; return `± ${fmt(p.std[k], 2)} (σ, ${p.n} graines)`; }}}}}});
+  }
+  campCharts.cd && campCharts.cd.destroy();
+  const dens = Object.keys(camp.distance || {});
+  campCharts.cd = new Chart($('#c-cdist'), {type: 'line', data: {labels: (camp.distance[dens[0]] || []).map(p => p.d + ' m'),
+    datasets: dens.map((n, i) => ({label: 'N = ' + n, data: camp.distance[n].map(p => p.pdr), borderColor: `rgba(31,95,191,${0.3 + 0.7 * i / Math.max(1, dens.length - 1)})`}))},
+    options: {scales: {y: {min: 0, max: 100, title: {display: true, text: 'PDR V2V (%)'}}, x: {title: {display: true, text: 'distance émetteur–récepteur (centre de tranche)'}}}}});
+}
+</script>
+</body>
+</html>
