@@ -1,0 +1,10 @@
+ns3/vanet-sim
+ns3/results/runs/
+ns3/results/campaign.log
+sumo/out/fcd_*.xml
+ui/runs/
+*.zip
+*.log
+__pycache__/
+*.pyc
+.env
